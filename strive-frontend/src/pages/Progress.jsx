@@ -19,6 +19,8 @@ import MonthCalendar from '../components/progress/MonthCalendar.jsx'
 import MonthlyProgressCard from '../components/progress/MonthlyProgressCard.jsx'
 import TotalProgressCard from '../components/progress/TotalProgressCard.jsx'
 import OneRepMax from '../components/progress/OneRepMax.jsx'
+import StreakCard from '../components/games/StreakCard.jsx'
+import MomentumCard from '../components/games/MomentumCard.jsx'
 
 const Progress = () => {
     const { user } = useSelector((state) => state.auth)
@@ -38,6 +40,13 @@ const Progress = () => {
 
             {workouts.length > 0 ? (
                 <>
+                    {!user.isGuest && (
+                        <div className="grid gap-4 md:grid-cols-2">
+                            <StreakCard user={user} />
+                            <MomentumCard user={user} />
+                        </div>
+                    )}
+
                     <div className="grid gap-4 lg:grid-cols-2">
                         <div className="space-y-4">
                             <MonthlyProgressCard workouts={workouts} />

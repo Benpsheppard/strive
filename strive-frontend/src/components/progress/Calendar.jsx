@@ -1,8 +1,9 @@
 // Calendar.jsx
-// This week's training days and progress towards the weekly target
+// This week's training days and progress towards the weekly target (which pays a bonus when reached)
 
 import { FaFire } from 'react-icons/fa'
 import Card from '../ui/Card.jsx'
+import ProgressBar from '../games/ProgressBar.jsx'
 import { cx } from '../../utils/cx.js'
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -18,7 +19,7 @@ const getStartOfWeek = () => {
 
 const isSameDay = (a, b) => a.toDateString() === b.toDateString()
 
-const Calendar = ({ workouts, target }) => {
+const Calendar = ({ workouts, target, showBonus = false }) => {
     const startOfWeek = getStartOfWeek()
     const today = new Date()
 
@@ -39,14 +40,7 @@ const Calendar = ({ workouts, target }) => {
 
     return (
         <Card as="section" aria-label="This week" className="space-y-3">
-            <div className="flex items-baseline justify-between">
-                <h2 className="font-display text-2xl font-bold">This <span className="text-accent-fg">week</span></h2>
-                {target ? (
-                    <p className="text-sm text-muted">
-                        <span className="font-semibold text-fg">{workoutsThisWeek}</span> of {target} workouts
-                    </p>
-                ) : null}
-            </div>
+            <h2 className="font-display text-2xl font-bold">This <span className="text-accent-fg">week</span></h2>
 
             <ol className="flex justify-between">
                 {weekDates.map((date, index) => {
@@ -68,6 +62,19 @@ const Calendar = ({ workouts, target }) => {
                     )
                 })}
             </ol>
+
+            {target ? (
+                <div className="space-y-2">
+                    <ProgressBar numerator={Math.min(workoutsThisWeek, target)} denominator={target} label="Workouts this week" />
+                    {showBonus && (
+                        <p className="text-sm text-muted">
+                            {workoutsThisWeek >= target
+                                ? 'Target hit! Your bonus SP was added to the workout that reached it.'
+                                : `Complete ${target} workouts this week to earn a bonus.`}
+                        </p>
+                    )}
+                </div>
+            ) : null}
         </Card>
     )
 }
