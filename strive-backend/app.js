@@ -32,7 +32,7 @@ const createApp = () => {
     if (process.env.NODE_ENV !== 'test') app.use(requestLogger)
 
     // Health checks: liveness never touches the database, readiness does
-    app.get('/health', (req, res) => res.status(200).json({ status: 'ok' }))
+    app.get('/health', (req, res) => res.status(200).json({ status: 'good' }))
     app.get('/ready', (req, res) => {
         const ready = mongoose.connection.readyState === 1
         res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'database unavailable' })

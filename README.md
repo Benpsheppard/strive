@@ -140,6 +140,27 @@ npm run dev
 ```
 This starts the API and the Vite frontend together. Open http://localhost:3000.
 
+### Run with Docker
+
+Docker Compose is an alternative to the steps above that runs the API and frontend in containers, so you don't need Node.js installed locally.
+
+```bash
+docker compose up --build
+```
+
+[docker-compose.yml](docker-compose.yml) defines two services:
+
+| Service | Built from | Port | Environment file |
+| --- | --- | --- | --- |
+| `server` | `strive-backend/Dockerfile` | 8000 | `strive-backend/.env` |
+| `client` | `strive-frontend/Dockerfile` | 3000 | `strive-frontend/.env.development` |
+
+- Each Dockerfile uses `node:24-slim`, installs dependencies with `npm ci`, copies the source and starts the dev server (`npm run dev`). The client is started with `--host` so it can be reached from outside the container.
+- The source folders are mounted into the containers, so edits on your machine reload the running app. An anonymous volume on `node_modules` keeps the dependencies installed in the image from being hidden by your local folder.
+- Both services read their configuration from the env files above rather than from values in the compose file, so create them first (see [Configure environment](#configure-environment)). The database is not run in a container: `MONGO_URI` / `MONGO_URI_TEST` should point at a local MongoDB or Atlas, and `FRONTEND_URL` should stay `http://localhost:3000`.
+- Open http://localhost:3000 once both containers are up. Stop them with `Ctrl+C`, or `docker compose down` if running detached (`-d`).
+- Re-run with `--build` after changing `package.json`, so the image picks up new dependencies.
+
 ## Scripts
 
 | Command (repo root) | Description |

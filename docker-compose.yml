@@ -1,0 +1,19 @@
+services:
+  server:
+    build: ./strive-backend
+    ports: 
+      - "8000:8000"
+    env_file: ./strive-backend/.env
+    image: server
+    volumes:
+      - "./strive-backend:/server"
+      - "/server/node_modules"
+  client:
+    build: ./strive-frontend
+    ports: 
+      - "3000:3000"
+    env_file: ./strive-frontend/.env.development
+    image: client
+    volumes:
+      - "./strive-frontend:/client"
+      - "/client/node_modules"
