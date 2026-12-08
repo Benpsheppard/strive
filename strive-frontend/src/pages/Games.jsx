@@ -13,12 +13,7 @@ import Spinner from '../components/spinners/Spinner.jsx'
 import PageTitle from '../components/ui/PageTitle.jsx'
 import EmptyState from '../components/ui/EmptyState.jsx'
 import Quests from '../components/games/Quests.jsx'
-import GamesSummary from '../components/games/GamesSummary.jsx'
 import Leaderboard from '../components/games/Leaderboard.jsx'
-import StreakCard from '../components/games/StreakCard.jsx'
-import MomentumCard from '../components/games/MomentumCard.jsx'
-import BonusCard from '../components/games/BonusCard.jsx'
-import AchievementsCard from '../components/achievements/AchievementsCard.jsx'
 
 const MIN_WORKOUTS = 3
 
@@ -41,7 +36,7 @@ const Games = () => {
                 <EmptyState
                     icon={FaGamepad}
                     title="Games are for members"
-                    message="Create a free account to unlock quests, the weekly leaderboard, streaks and momentum. Everything you have logged as a guest comes with you."
+                    message="Create a free account to unlock quests and the weekly leaderboard. Everything you have logged as a guest comes with you."
                     actionLabel="Create free account"
                     actionTo="/migrate"
                 />
@@ -67,16 +62,6 @@ const Games = () => {
     return (
         <div className="space-y-4">
             <PageTitle accent="Games">Strive</PageTitle>
-
-            <GamesSummary user={user} />
-
-            <div className="grid gap-4 md:grid-cols-3">
-                <StreakCard user={user} />
-                <BonusCard user={user} workouts={workouts} />
-                <MomentumCard user={user} />
-            </div>
-
-            <AchievementsCard user={user} />
 
             <Leaderboard />
 

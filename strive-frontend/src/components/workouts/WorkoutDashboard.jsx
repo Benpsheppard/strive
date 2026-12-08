@@ -7,7 +7,9 @@ import Button from '../ui/Button.jsx'
 import PageTitle from '../ui/PageTitle.jsx'
 import GuestCard from '../guest/GuestCard.jsx'
 import GamesSummary from '../games/GamesSummary.jsx'
+import BonusCard from '../games/BonusCard.jsx'
 import Calendar from '../progress/Calendar.jsx'
+import MonthCalendar from '../progress/MonthCalendar.jsx'
 import MuscleGroupHeatmap from '../progress/MuscleGroupHeatmap.jsx'
 import WorkoutItem from './WorkoutItem.jsx'
 import RoutineChips from '../routines/RoutineChips.jsx'
@@ -54,9 +56,25 @@ const WorkoutDashBoard = ({ user, workouts, routines = [], routinesOffline = fal
                 )}
             </Card>
 
-            <div className="grid gap-4 md:grid-cols-2">
-                <GamesSummary user={user} />
-                <Calendar workouts={workouts} target={user.target} />
+            {/* Mobile: level, then the weekly calendar with its target bar. Desktop: level and weekly target on the left, month calendar on the right */}
+            <div className="grid gap-4 md:grid-cols-2 md:items-start">
+                <div className="space-y-4">
+                    <GamesSummary user={user} />
+
+                    <div className="md:hidden">
+                        <Calendar workouts={workouts} target={user.target} showBonus={!user.isGuest} />
+                    </div>
+
+                    {!user.isGuest && (
+                        <div className="hidden md:block">
+                            <BonusCard user={user} workouts={workouts} />
+                        </div>
+                    )}
+                </div>
+
+                <div className="hidden md:block md:self-stretch">
+                    <MonthCalendar workouts={workouts} />
+                </div>
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
