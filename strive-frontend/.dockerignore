@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+npm-debug.log*
+
+# Environment files; supplied at runtime through env_file in docker-compose.yml
+.env
+.env.*
+
+.git
+.gitignore
+.vscode
+.DS_Store
+
+Dockerfile
+.dockerignore

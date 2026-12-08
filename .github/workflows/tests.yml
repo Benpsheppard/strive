@@ -77,3 +77,21 @@ jobs:
         working-directory: strive-frontend
         run: npm audit --omit=dev --audit-level=high
         continue-on-error: true
+
+  docker:
+    name: Docker Compose build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      # The env files are gitignored but referenced by docker-compose.yml, and
+      # Compose refuses to load without them. Building needs no real values.
+      - name: Create placeholder env files
+        run: |
+          touch strive-backend/.env
+          touch strive-frontend/.env.development
+
+      - name: Build images
+        run: docker compose build
