@@ -13,6 +13,8 @@ const QUEST_CONFIG = {
     monthly: { count: 1, expiryDays: 30, reward: 1000 }
 }
 
+const MAX_WEEKLY_RESPINS = 3
+
 const PROGRESSIVE_METRICS_BY_TRACKING_MODE = {
     weight_reps: ['max_weight', 'max_reps', 'session_volume'],
     bodyweight_reps: ['max_reps'],
@@ -28,5 +30,6 @@ const PROGRESSIVE_METRICS_BY_TRACKING_MODE = {
 module.exports = {
     QUEST_TYPE_DISTRIBUTION,
     QUEST_CONFIG,
+    MAX_WEEKLY_RESPINS,
     PROGRESSIVE_METRICS_BY_TRACKING_MODE
 }

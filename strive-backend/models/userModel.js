@@ -105,6 +105,17 @@ const userSchema = mongoose.Schema ({
             default: 0
         }
     },
+    // Quest respins used this calendar week (week is an ISO week string, e.g. 2026-W50)
+    questRespins: {
+        week: {
+            type: String,
+            default: null
+        },
+        count: {
+            type: Number,
+            default: 0
+        }
+    },
     // Unlocked achievements (definitions live in utils/achievements/definitions.js)
     achievements: [
         {

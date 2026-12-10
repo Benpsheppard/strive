@@ -7,6 +7,7 @@ import { useSelector, useDispatch } from 'react-redux'
 import { reset, getQuests } from '../../features/quests/questSlice'
 
 import QuestCard from './QuestCard'
+import RespinTokens from './RespinTokens'
 import InlineSpinner from '../spinners/InlineSpinner'
 import Card from '../ui/Card.jsx'
 
@@ -20,7 +21,7 @@ const Quests = () => {
     const dispatch = useDispatch()
 
     const { user } = useSelector((state) => state.auth)
-    const { quests, isLoading, isError } = useSelector((state) => state.quest)
+    const { quests, respins, isLoading, isError } = useSelector((state) => state.quest)
     const { workouts } = useSelector((state) => state.workout)
 
     const eligible = !user?.isGuest && workouts.length >= 3
@@ -52,6 +53,8 @@ const Quests = () => {
 
     return (
         <div className="space-y-4">
+            {respins && <RespinTokens respins={respins} />}
+
             {SECTIONS.map(({ key, title, empty }) => (
                 <Card as="section" key={key} aria-labelledby={`${key}-quests`} className="space-y-4">
                     <h2 id={`${key}-quests`} className="font-display text-3xl font-bold">

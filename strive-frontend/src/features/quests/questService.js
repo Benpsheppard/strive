@@ -32,9 +32,23 @@ const generateQuests = async (duration, token) => {
     return response.data
 }
 
+// Replace a quest with a newly generated one
+const respinQuest = async (questId, token) => {
+    const config = {
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+    }
+
+    const response = await axios.post(API_URL + `${questId}/respin`, {}, config)
+
+    return response.data
+}
+
 const questService = {
     getQuests,
-    generateQuests
+    generateQuests,
+    respinQuest
 }
 
 export default questService
