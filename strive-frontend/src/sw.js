@@ -11,8 +11,11 @@ clientsClaim()
 cleanupOutdatedCaches()
 precacheAndRoute(self.__WB_MANIFEST)
 
-// Single page app: any page load falls back to the cached shell, but API calls never do
-registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html'), { denylist: [/^\/api\//] }))
+// Single page app: any page load falls back to the cached shell, but API calls never do.
+// (Skipped in dev, where nothing is precached so there is no shell to fall back to.)
+if (!import.meta.env.DEV) {
+    registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html'), { denylist: [/^\/api\//] }))
+}
 
 self.addEventListener('push', (event) => {
     let data = {}

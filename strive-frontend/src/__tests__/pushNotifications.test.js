@@ -13,6 +13,7 @@ const subscription = {
 }
 
 let pushManager
+let showNotification
 
 // jsdom has no service worker or push support, so the browser pieces are faked
 const installBrowserSupport = ({ permission = 'granted', existing = subscription } = {}) => {
@@ -20,7 +21,8 @@ const installBrowserSupport = ({ permission = 'granted', existing = subscription
         getSubscription: vi.fn().mockResolvedValue(existing),
         subscribe: vi.fn().mockResolvedValue(subscription)
     }
-    Object.defineProperty(navigator, 'serviceWorker', { value: { ready: Promise.resolve({ pushManager }) }, configurable: true })
+    showNotification = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'serviceWorker', { value: { ready: Promise.resolve({ pushManager, showNotification }) }, configurable: true })
     window.PushManager = function PushManager() {}
     window.Notification = { permission, requestPermission: vi.fn().mockImplementation(async () => permission) }
 }
@@ -62,40 +64,63 @@ describe('isPushSupported', () => {
 })
 
 describe('enablePush', () => {
-    test('false when logged out', async () => {
+    test('asks the user to sign in when logged out', async () => {
         installBrowserSupport()
         localStorage.clear()
-        expect(await enablePush()).toBe(false)
+        expect(await enablePush()).toEqual({ ok: false, error: expect.stringContaining('Sign in') })
     })
 
-    test('false when the user refuses permission', async () => {
+    test('explains when the browser has no push support', async () => {
+        expect(await enablePush()).toEqual({ ok: false, error: expect.stringContaining('does not support') })
+    })
+
+    test('explains when the user blocks permission', async () => {
         installBrowserSupport({ permission: 'denied' })
-        expect(await enablePush()).toBe(false)
+        expect(await enablePush()).toEqual({ ok: false, error: expect.stringContaining('blocked') })
         expect(axios.post).not.toHaveBeenCalled()
     })
 
-    test('subscribes a new device and sends it to the server', async () => {
+    test('subscribes a new device, sends it to the server and shows a confirmation', async () => {
         installBrowserSupport({ existing: null })
 
-        expect(await enablePush()).toBe(true)
+        expect(await enablePush()).toEqual({ ok: true })
         expect(pushManager.subscribe).toHaveBeenCalledWith(expect.objectContaining({ userVisibleOnly: true }))
         expect(axios.post).toHaveBeenCalledWith(
             expect.stringContaining('/api/push/subscribe'),
             expect.objectContaining({ endpoint: 'https://push.example/abc' }),
             { headers: { Authorization: 'Bearer abc' } }
         )
+        expect(showNotification).toHaveBeenCalledWith('Notifications on', expect.any(Object))
     })
 
     test('re-uses an existing subscription', async () => {
         installBrowserSupport()
-        expect(await enablePush()).toBe(true)
+        expect(await enablePush()).toEqual({ ok: true })
         expect(pushManager.subscribe).not.toHaveBeenCalled()
     })
 
-    test('false instead of throwing when the server fails', async () => {
+    test('says so when the server has no push keys', async () => {
+        installBrowserSupport({ existing: null })
+        axios.get.mockRejectedValue({ response: { status: 503 } })
+        expect(await enablePush()).toEqual({ ok: false, error: expect.stringContaining('not set up on the server') })
+    })
+
+    test('reports the error instead of throwing when the server fails', async () => {
         installBrowserSupport({ existing: null })
         axios.get.mockRejectedValue(new Error('offline'))
-        expect(await enablePush()).toBe(false)
+        expect(await enablePush()).toEqual({ ok: false, error: 'offline' })
+    })
+
+    test('gives up with a message when no service worker ever becomes ready', async () => {
+        vi.useFakeTimers()
+        installBrowserSupport()
+        Object.defineProperty(navigator, 'serviceWorker', { value: { ready: new Promise(() => {}) }, configurable: true })
+
+        const result = enablePush()
+        await vi.advanceTimersByTimeAsync(9000)
+
+        expect(await result).toEqual({ ok: false, error: expect.stringContaining('Reload the page') })
+        vi.useRealTimers()
     })
 })
 

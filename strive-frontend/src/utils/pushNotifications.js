@@ -26,10 +26,13 @@ export const urlBase64ToUint8Array = (base64) => {
     return Uint8Array.from(raw, char => char.charCodeAt(0))
 }
 
-const getRegistration = async () => {
-    const registration = await navigator.serviceWorker.ready
-    return registration
-}
+const WORKER_TIMEOUT_MS = 8000
+
+// `ready` waits forever when no service worker is registered, so give up after a few seconds
+const getRegistration = () => Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('The app is not ready for notifications yet. Reload the page and try again.')), WORKER_TIMEOUT_MS))
+])
 
 const getSubscription = async () => {
     const registration = await getRegistration()
@@ -37,14 +40,17 @@ const getSubscription = async () => {
 }
 
 // Asks for permission (must be called from a tap) and subscribes this device.
-// Returns true when notifications are on.
+// Returns { ok: true } or { ok: false, error } with a message that can be shown to the user.
 export const enablePush = async () => {
     try {
         const token = getToken()
-        if (!token || !isPushSupported()) return false
+        if (!token) return { ok: false, error: 'Sign in to turn on notifications.' }
+        if (!isPushSupported()) return { ok: false, error: 'This browser does not support notifications.' }
 
         if (Notification.permission === 'default') await Notification.requestPermission()
-        if (Notification.permission !== 'granted') return false
+        if (Notification.permission !== 'granted') {
+            return { ok: false, error: 'Notifications are blocked. Allow them for this site in your browser settings.' }
+        }
 
         const registration = await getRegistration()
         let subscription = await registration.pushManager.getSubscription()
@@ -59,9 +65,19 @@ export const enablePush = async () => {
 
         // Sent every time so the server always has this account linked to this device
         await axios.post(`${API_URL}/subscribe`, subscription.toJSON(), authHeader(token))
-        return true
-    } catch {
-        return false
+
+        // Confirms it works, and shows what the alert will look like
+        await registration.showNotification('Notifications on', {
+            body: "You'll get an alert here when your rest timer ends.",
+            icon: '/icons/android-chrome-192x192.png',
+            tag: 'rest-timer-enabled'
+        })
+
+        return { ok: true }
+    } catch (error) {
+        const status = error?.response?.status
+        if (status === 503) return { ok: false, error: 'Notifications are not set up on the server yet.' }
+        return { ok: false, error: error?.response?.data?.message || error?.message || 'Could not turn on notifications.' }
     }
 }
 

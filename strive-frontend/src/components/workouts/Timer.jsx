@@ -2,6 +2,7 @@
 // Sticky workout clock with the rest countdown. Stays on screen while you scroll.
 
 import { useState, useEffect } from 'react'
+import { toast } from 'react-toastify'
 import { FaClock, FaBell, FaMobileAlt } from 'react-icons/fa'
 import { formatElapsed, formatSeconds } from '../../utils/formatValues'
 import Button from '../ui/Button.jsx'
@@ -41,7 +42,9 @@ const Timer = ({ started, startTime, restTimerDuration, setRestTimerDuration, re
             await disablePush()
             setPushOn(false)
         } else {
-            setPushOn(await enablePush())
+            const result = await enablePush()
+            setPushOn(result.ok)
+            if (!result.ok) toast.error(result.error)
         }
         setPushBusy(false)
     }
