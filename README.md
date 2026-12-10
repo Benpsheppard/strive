@@ -112,11 +112,16 @@ FRONTEND_URL=http://localhost:3000
 ANTHROPIC_API_KEY=sk-ant-...
 RESEND_API_KEY=re_...         # sends password reset and confirmation emails (optional in development)
 MAIL_FROM=Strive <hello@your-domain.com>   # a sender verified with Resend
+VAPID_PUBLIC_KEY=...          # rest timer push notifications (optional): npx web-push generate-vapid-keys
+VAPID_PRIVATE_KEY=...
+VAPID_SUBJECT=mailto:you@your-domain.com
 ```
 
 In development (`NODE_ENV=development`) the server connects to `MONGO_URI_TEST` instead of `MONGO_URI`, and exits if it isn't set. The server also exits on startup if `NODE_ENV`, `PORT`, `MONGO_URI`, `JWT_SECRET` or `FRONTEND_URL` is missing. In production `JWT_SECRET` must be at least 32 characters and `FRONTEND_URL` must be a valid URL.
 
 Without `RESEND_API_KEY` the server prints each email (including its link) to the console instead of sending it, so password reset and email confirmation can be tried locally with no account. In production the key is required for those emails to be sent, and the server warns at startup if it is missing. Quests need `ANTHROPIC_API_KEY`; without it the app works but no quests are generated.
+
+The VAPID keys let the server send a push notification when a rest timer ends, even with the phone locked. Without them the server warns at startup and the timer falls back to its in-app sound and vibration. Keep the same keys across deploys: changing them invalidates every existing subscription. On iPhone, notifications only work once Strive is added to the Home Screen (iOS 16.4+).
 
 Create `strive-frontend/.env`:
 

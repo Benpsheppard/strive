@@ -20,6 +20,7 @@ const { leaderboardRouter } = require('./routes/leaderboardRoutes.js')
 const { routineRouter } = require('./routes/routineRoutes.js')
 const { achievementRouter } = require('./routes/achievementRoutes.js')
 const { integrationRouter } = require('./routes/integrationRoutes.js')
+const { pushRouter } = require('./routes/pushRoutes.js')
 
 const createApp = () => {
     const app = express()
@@ -90,6 +91,7 @@ const createApp = () => {
     app.use('/api/routines', routineRouter)
     app.use('/api/achievements', achievementRouter)
     app.use('/api/integrations', integrationRouter)
+    app.use('/api/push', pushRouter)
 
     // Unknown API routes get a JSON 404 (not the frontend's HTML)
     app.use('/api', (req, res) => {
