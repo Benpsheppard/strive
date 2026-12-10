@@ -1,8 +1,15 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { useRestTimer } from '../hooks/useRestTimer.js'
+import { scheduleRestPush, cancelRestPush } from '../utils/pushNotifications.js'
+
+vi.mock('../utils/pushNotifications.js', () => ({
+    scheduleRestPush: vi.fn(),
+    cancelRestPush: vi.fn()
+}))
 
 beforeEach(() => {
+    vi.clearAllMocks()
     localStorage.clear()
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-11-04T12:00:00Z'))
@@ -77,5 +84,54 @@ describe('useRestTimer', () => {
         const { result } = renderHook(() => useRestTimer(0))
         act(() => result.current.startRestTimer())
         expect(result.current.restTimeRemaining).toBe(0)
+    })
+})
+
+describe('useRestTimer push notifications', () => {
+    test('starting a rest schedules the push for when it ends', () => {
+        const { result } = renderHook(() => useRestTimer(60))
+        act(() => result.current.startRestTimer())
+
+        expect(scheduleRestPush).toHaveBeenCalledWith(Date.now() + 60_000)
+    })
+
+    test('+15 and -15 move the scheduled push', () => {
+        const { result } = renderHook(() => useRestTimer(60))
+        act(() => result.current.startRestTimer())
+        act(() => result.current.adjustRest(15))
+
+        expect(scheduleRestPush).toHaveBeenLastCalledWith(Date.now() + 75_000)
+        expect(scheduleRestPush).toHaveBeenCalledTimes(2)
+    })
+
+    test('subtracting more than is left cancels the push', () => {
+        const { result } = renderHook(() => useRestTimer(10))
+        act(() => result.current.startRestTimer())
+        act(() => result.current.adjustRest(-15))
+
+        expect(cancelRestPush).toHaveBeenCalledTimes(1)
+    })
+
+    test('skipping cancels the push', () => {
+        const { result } = renderHook(() => useRestTimer(60))
+        act(() => result.current.startRestTimer())
+        act(() => result.current.skipTimer())
+
+        expect(cancelRestPush).toHaveBeenCalledTimes(1)
+    })
+
+    test('a duration of zero schedules nothing', () => {
+        const { result } = renderHook(() => useRestTimer(0))
+        act(() => result.current.startRestTimer())
+
+        expect(scheduleRestPush).not.toHaveBeenCalled()
+    })
+
+    test('adjusting with no rest running does nothing', () => {
+        const { result } = renderHook(() => useRestTimer(60))
+        act(() => result.current.adjustRest(15))
+
+        expect(scheduleRestPush).not.toHaveBeenCalled()
+        expect(cancelRestPush).not.toHaveBeenCalled()
     })
 })

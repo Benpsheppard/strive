@@ -7,6 +7,7 @@ const mongoose = require('mongoose')
 const connectDB = require('./config/db.js')
 const { validateEnv } = require('./config/env.js')
 const { createApp } = require('./app.js')
+const { startRestPushScheduler } = require('./utils/restPushScheduler.js')
 
 const { errors, warnings } = validateEnv()
 warnings.forEach(message => console.warn(`Warning: ${message}`))
@@ -28,6 +29,9 @@ const start = async () => {
 
     await connectDB()
 
+    // Sends rest timer push notifications when they fall due
+    const stopPushScheduler = startRestPushScheduler()
+
     // Graceful shutdown: stop taking new requests, let in-flight ones finish, close the database
     let shuttingDown = false
     const shutdown = (signal) => {
@@ -40,6 +44,8 @@ const start = async () => {
             process.exit(1)
         }, SHUTDOWN_TIMEOUT_MS)
         force.unref()
+
+        stopPushScheduler()
 
         server.close(async () => {
             try {

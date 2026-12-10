@@ -2,10 +2,11 @@
 // Sticky workout clock with the rest countdown. Stays on screen while you scroll.
 
 import { useState, useEffect } from 'react'
-import { FaClock, FaBell } from 'react-icons/fa'
+import { FaClock, FaBell, FaMobileAlt } from 'react-icons/fa'
 import { formatElapsed, formatSeconds } from '../../utils/formatValues'
 import Button from '../ui/Button.jsx'
 import { cx } from '../../utils/cx.js'
+import { isPushSupported, isPushEnabled, enablePush, disablePush } from '../../utils/pushNotifications.js'
 
 const REST_TIMER_OPTIONS = [
     { label: 'Off', value: 0 },
@@ -16,9 +17,34 @@ const REST_TIMER_OPTIONS = [
     { label: '3m', value: 180 }
 ]
 
+// iPhones only allow notifications from an app added to the Home Screen
+const needsInstall = () =>
+    /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.matchMedia?.('(display-mode: standalone)').matches && !navigator.standalone
+
 const Timer = ({ started, startTime, restTimerDuration, setRestTimerDuration, restTimeRemaining, skipTimer, adjustRest, adjustSeconds = 15 }) => {
     const [elapsed, setElapsed] = useState(() => (startTime ? Math.floor((Date.now() - startTime) / 1000) : 0))
     const [showSettings, setShowSettings] = useState(false)
+    const [pushOn, setPushOn] = useState(false)
+    const [pushBusy, setPushBusy] = useState(false)
+    const pushAvailable = isPushSupported()
+
+    useEffect(() => {
+        if (!showSettings || !pushAvailable) return
+        let cancelled = false
+        isPushEnabled().then(enabled => { if (!cancelled) setPushOn(enabled) })
+        return () => { cancelled = true }
+    }, [showSettings, pushAvailable])
+
+    const togglePush = async () => {
+        setPushBusy(true)
+        if (pushOn) {
+            await disablePush()
+            setPushOn(false)
+        } else {
+            setPushOn(await enablePush())
+        }
+        setPushBusy(false)
+    }
 
     useEffect(() => {
         if (!started || !startTime) return
@@ -82,6 +108,30 @@ const Timer = ({ started, startTime, restTimerDuration, setRestTimerDuration, re
                             {option.label}
                         </button>
                     ))}
+
+                    {pushAvailable && (
+                        <button
+                            type="button"
+                            aria-pressed={pushOn}
+                            disabled={pushBusy}
+                            onClick={togglePush}
+                            className={cx(
+                                'flex items-center gap-2 rounded-full border px-3 py-1 text-sm transition-colors disabled:opacity-60',
+                                pushOn
+                                    ? 'border-accent bg-accent text-white'
+                                    : 'border-line bg-surface text-muted hover:text-fg'
+                            )}
+                        >
+                            <FaMobileAlt aria-hidden="true" />
+                            Lock screen alert: {pushOn ? 'On' : 'Off'}
+                        </button>
+                    )}
+
+                    {needsInstall() && (
+                        <p className="w-full text-center text-xs text-muted">
+                            To get alerts on iPhone, add Strive to your Home Screen from the Share menu and open it from there.
+                        </p>
+                    )}
                 </div>
             )}
         </div>

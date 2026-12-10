@@ -1,8 +1,10 @@
 // useRestTimer.js
 // Rest countdown between sets. Based on an end time (so it survives tab switches and reloads),
-// with a sound and vibration when it finishes.
+// with a sound and vibration when it finishes. The server is also told when the rest ends so it
+// can push a notification to a locked phone.
 
 import { useState, useRef, useEffect, useCallback } from 'react'
+import { scheduleRestPush, cancelRestPush } from '../utils/pushNotifications.js'
 
 const STORAGE_KEY = 'restTimerEnd'
 const ADJUST_SECONDS = 15
@@ -37,6 +39,11 @@ export const useRestTimer = (restTimerDuration) => {
     })
     const [restTimeRemaining, setRestTimeRemaining] = useState(() => (endTime ? getRemaining(endTime) : 0))
     const audioRef = useRef(null)
+    const endTimeRef = useRef(endTime)
+
+    useEffect(() => {
+        endTimeRef.current = endTime
+    }, [endTime])
 
     useEffect(() => {
         if (!endTime) return
@@ -73,27 +80,37 @@ export const useRestTimer = (restTimerDuration) => {
 
         const end = Date.now() + seconds * 1000
         localStorage.setItem(STORAGE_KEY, String(end))
+        endTimeRef.current = end
         setEndTime(end)
+        scheduleRestPush(end)
     }, [])
 
     const startRestTimer = useCallback(() => start(restTimerDuration), [start, restTimerDuration])
 
     const skipTimer = useCallback(() => {
         localStorage.removeItem(STORAGE_KEY)
+        endTimeRef.current = null
         setEndTime(null)
+        cancelRestPush()
     }, [])
 
     const adjustRest = useCallback((deltaSeconds) => {
-        setEndTime((current) => {
-            if (!current) return current
-            const next = current + deltaSeconds * 1000
-            if (next <= Date.now()) {
-                localStorage.removeItem(STORAGE_KEY)
-                return null
-            }
-            localStorage.setItem(STORAGE_KEY, String(next))
-            return next
-        })
+        const current = endTimeRef.current
+        if (!current) return
+
+        const next = current + deltaSeconds * 1000
+        if (next <= Date.now()) {
+            localStorage.removeItem(STORAGE_KEY)
+            endTimeRef.current = null
+            setEndTime(null)
+            cancelRestPush()
+            return
+        }
+
+        localStorage.setItem(STORAGE_KEY, String(next))
+        endTimeRef.current = next
+        setEndTime(next)
+        scheduleRestPush(next)
     }, [])
 
     return { restTimeRemaining: endTime ? restTimeRemaining : 0, startRestTimer, skipTimer, adjustRest, adjustSeconds: ADJUST_SECONDS }
