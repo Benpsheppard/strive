@@ -347,13 +347,8 @@ const requestAndValidate = async (prompt, assignedTypes, context) => {
 }
 
 // ─── Main ────────────────────────────────────────────────────────────────────
-const genQuests = async (user, duration) => {
-    if (!QUEST_CONFIG[duration]) {
-        throw new Error(`Invalid quest duration: ${duration}`)
-    }
-
-    const { expiryDays, reward } = QUEST_CONFIG[duration]
-    const assignedTypes = pickAssignedTypes(duration)
+// Asks the AI for one quest per assigned type and returns them ready to save
+const requestQuestData = async (user, duration, assignedTypes, expiry, reward) => {
     const requiresExerciseEquipment = assignedTypes.some(type =>
         type === 'strength' || type === 'progressive'
     )
@@ -371,19 +366,41 @@ const genQuests = async (user, duration) => {
     const prompt = buildPrompt({ user, duration, assignedTypes, context, targets })
     const parsed = await requestAndValidate(prompt, assignedTypes, context)
 
-    const questData = parsed.quests.map(q => ({
+    return parsed.quests.map(q => ({
         user: user._id,
         title: q.title,
         questType: q.questType,
         duration: q.duration,
         description: q.description,
-        expiry: getExpiryDate(expiryDays),
+        expiry,
         reward,
         completion: questTypes[q.questType].normalise(q.completion, context),
         progressLog: []
     }))
+}
+
+const genQuests = async (user, duration) => {
+    if (!QUEST_CONFIG[duration]) {
+        throw new Error(`Invalid quest duration: ${duration}`)
+    }
+
+    const { expiryDays, reward } = QUEST_CONFIG[duration]
+    const questData = await requestQuestData(
+        user, duration, pickAssignedTypes(duration), getExpiryDate(expiryDays), reward
+    )
 
     return Quest.insertMany(questData)
 }
 
-module.exports = { genQuests }
+// Generates one new quest to take the place of an existing one. It keeps the old quest's
+// duration, type, expiry and reward, so a respin can't extend a deadline or change the payout.
+// The old quest is still active here, so its exercise and muscle group are avoided.
+const genReplacementQuest = async (user, oldQuest) => {
+    const [questData] = await requestQuestData(
+        user, oldQuest.duration, [oldQuest.questType], oldQuest.expiry, oldQuest.reward
+    )
+
+    return Quest.create(questData)
+}
+
+module.exports = { genQuests, genReplacementQuest }

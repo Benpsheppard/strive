@@ -41,9 +41,9 @@ describe('getQuests generation', () => {
         expect(genQuests).toHaveBeenCalledTimes(2)
         expect(genQuests.mock.calls.map(call => call[1]).sort()).toEqual(['monthly', 'weekly'])
         expect(Quest.find).toHaveBeenCalledTimes(2)
-        expect(res.json).toHaveBeenCalledWith({
+        expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
             quests: { daily: [daily], weekly: [weekly], monthly: [monthly] }
-        })
+        }))
     })
 
     test('starts the missing generations at the same time', async () => {

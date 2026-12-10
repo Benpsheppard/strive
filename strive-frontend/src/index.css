@@ -307,3 +307,30 @@
 		opacity: 1;
 	}
 }
+
+/* A respun quest tilts into place and its border flashes the accent once */
+@keyframes questSwap {
+	from {
+		opacity: 0;
+		transform: perspective(600px) rotateX(-55deg);
+		border-color: var(--color-accent);
+	}
+	60% {
+		border-color: var(--color-accent);
+	}
+	to {
+		opacity: 1;
+		transform: perspective(600px) rotateX(0);
+	}
+}
+
+.quest-swapped {
+	transform-origin: top center;
+	animation: questSwap 450ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.quest-swapped {
+		animation: none;
+	}
+}

@@ -720,13 +720,13 @@ describe('questController', () => {
 
             expect(res.status).toHaveBeenCalledWith(200)
 
-            expect(res.json).toHaveBeenCalledWith({
+            expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
                 quests: {
                     daily: [quests[0]],
                     weekly: [quests[1]],
                     monthly: [quests[2]]
                 }
-            })
+            }))
         })
 
         test('returns the quests it has when generating the missing ones fails', async () => {
@@ -744,9 +744,9 @@ describe('questController', () => {
             await getQuests(createReq({ user: { id: 'failing-user' } }), res)
 
             expect(res.status).toHaveBeenCalledWith(200)
-            expect(res.json).toHaveBeenCalledWith({
+            expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
                 quests: { daily: [daily], weekly: [], monthly: [] }
-            })
+            }))
             expect(mockCreate).not.toHaveBeenCalled()
 
             consoleError.mockRestore()
@@ -851,13 +851,13 @@ describe('questController', () => {
 
             await getQuests(req, res)
 
-            expect(res.json).toHaveBeenCalledWith({
+            expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
                 quests: {
                     daily: [dailyQuest],
                     weekly: [weeklyQuest],
                     monthly: [monthlyQuest]
                 }
-            })
+            }))
 
             expect(mockCreate).not.toHaveBeenCalled()
         })

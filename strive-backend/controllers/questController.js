@@ -2,8 +2,9 @@
 
 // Imports
 const asyncHandler = require('express-async-handler')
-const { genQuests } = require('../utils/quests/generate')
-const { QUEST_CONFIG } = require('../utils/quests/config')
+const { genQuests, genReplacementQuest } = require('../utils/quests/generate')
+const { QUEST_CONFIG, MAX_WEEKLY_RESPINS } = require('../utils/quests/config')
+const { getISOWeekString, getStartOfWeek } = require('../utils/dateFormat')
 
 // Model Imports
 const Quest = require('../models/questModel')
@@ -29,6 +30,133 @@ const generateOnce = (user, duration) => {
 
     return inFlightGenerations.get(key)
 }
+
+// ─── Respins ─────────────────────────────────────────────────────────────────
+// The weekly counter stores the ISO week it belongs to, so a new calendar week
+// (Mon-Sun) simply reads as zero used. No reset job is needed.
+const getRespinInfo = (user) => {
+    const stored = user.questRespins
+    const used = stored?.week === getISOWeekString() ? stored.count : 0
+
+    const resetsOn = getStartOfWeek(new Date())
+    resetsOn.setDate(resetsOn.getDate() + 7)
+
+    return {
+        used,
+        remaining: Math.max(MAX_WEEKLY_RESPINS - used, 0),
+        limit: MAX_WEEKLY_RESPINS,
+        resetsOn
+    }
+}
+
+// Claims one respin atomically so two simultaneous requests can't both take the last one
+const reserveRespin = async (userId) => {
+    const week = getISOWeekString()
+
+    // Same week and still under the limit
+    const increment = () => User.findOneAndUpdate(
+        { _id: userId, 'questRespins.week': week, 'questRespins.count': { $lt: MAX_WEEKLY_RESPINS } },
+        { $inc: { 'questRespins.count': 1 } },
+        { new: true }
+    )
+
+    const incremented = await increment()
+    if (incremented) return incremented
+
+    // First respin of a new week
+    const started = await User.findOneAndUpdate(
+        { _id: userId, 'questRespins.week': { $ne: week } },
+        { $set: { questRespins: { week, count: 1 } } },
+        { new: true }
+    )
+    if (started) return started
+
+    // A simultaneous request may have just started the week, so try the increment once more
+    return increment()
+}
+
+const refundRespin = (userId) => User.findOneAndUpdate(
+    { _id: userId, 'questRespins.week': getISOWeekString(), 'questRespins.count': { $gt: 0 } },
+    { $inc: { 'questRespins.count': -1 } }
+)
+
+// A quest can only be respun while it is active and untouched
+const hasProgress = (quest) =>
+    (quest.progressLog?.length ?? 0) > 0 ||
+    (quest.completion?.currentCount ?? 0) > 0 ||
+    (quest.completion?.currentVolume ?? 0) > 0
+
+/**
+ * @desc    Replace an active quest that has no progress with a newly generated one (3 per week)
+ * @route   POST /api/quests/:id/respin
+ * @access  Private
+ */
+const respinQuest = asyncHandler(async (req, res) => {
+    const userId = req.user.id
+    const user = await User.findById(userId)
+
+    if (!user) {
+        res.status(404)
+        throw new Error('User not found')
+    }
+
+    const quest = await Quest.findOne({ _id: req.params.id, user: userId })
+
+    if (!quest) {
+        res.status(404)
+        throw new Error('Quest not found')
+    }
+
+    if (quest.status !== 'active' || quest.expiry <= new Date()) {
+        res.status(400)
+        throw new Error('Only active quests can be respun')
+    }
+
+    if (hasProgress(quest)) {
+        res.status(400)
+        throw new Error('Quests with progress cannot be respun')
+    }
+
+    const reserved = await reserveRespin(userId)
+
+    if (!reserved) {
+        return res.status(403).json({
+            message: `You have used all ${MAX_WEEKLY_RESPINS} respins this week`,
+            respins: getRespinInfo(user)
+        })
+    }
+
+    let replacement
+    try {
+        replacement = await genReplacementQuest(user, quest)
+    } catch (error) {
+        await refundRespin(userId)
+
+        if (error.message === 'ANTHROPIC_CREDIT_EXHAUSTED') {
+            return res.status(502).json({ message: 'Quest generation is currently unavailable' })
+        }
+
+        throw error
+    }
+
+    // Remove the old quest only if it is still untouched, in case a workout logged
+    // progress against it while the new one was being generated
+    const removed = await Quest.findOneAndDelete({
+        _id: quest._id,
+        user: userId,
+        status: 'active',
+        progressLog: { $size: 0 }
+    })
+
+    if (!removed) {
+        await Quest.deleteOne({ _id: replacement._id })
+        await refundRespin(userId)
+        res.status(409)
+        throw new Error('Quest changed while respinning, please try again')
+    }
+
+    res.status(200).json({ quest: replacement, respins: getRespinInfo(reserved) })
+})
 
 /**
  * @desc    Generate user's quests
@@ -140,10 +268,11 @@ const getQuests = asyncHandler(async (req, res) => {
         monthly: quests.filter(q => q.duration === 'monthly')
     }
 
-    res.status(200).json({ quests: groupedQuests })
+    res.status(200).json({ quests: groupedQuests, respins: getRespinInfo(user) })
 })
 
 module.exports = {
     getQuests,
-    generateQuests
+    generateQuests,
+    respinQuest
 }

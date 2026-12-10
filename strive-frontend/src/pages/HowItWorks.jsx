@@ -84,6 +84,7 @@ const Content = () => {
             <p>
                 Quests are goals written for you from your recent workouts, so they only ever use exercises you actually do.
                 There is a set of daily (100 SP), weekly (500 SP) and monthly (1,000 SP) quests. Complete them in any workout before they expire.
+                Don't like a quest? You can respin up to 3 quests a week, as long as you haven't started them. The new quest keeps the same deadline and reward, and your respins come back every Monday.
             </p>
         </Section>
 
