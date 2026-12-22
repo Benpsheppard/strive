@@ -60,7 +60,7 @@ const Timer = ({ started, startTime, restTimerDuration, setRestTimerDuration, re
     const resting = restTimeRemaining > 0
 
     return (
-        <div className="sticky top-0 z-30 -mx-4 border-b border-line bg-bg/95 px-4 py-2 backdrop-blur sm:mx-0 sm:rounded-b-2xl">
+        <div className="sticky top-14 z-30 -mx-4 border-b border-line bg-bg/95 px-4 py-2 backdrop-blur sm:mx-0 sm:rounded-b-2xl">
             <div className="flex items-center justify-between gap-3">
                 <p className="flex items-center gap-2 font-semibold text-fg" aria-label="Workout time">
                     <FaClock aria-hidden="true" className="text-accent-fg" />

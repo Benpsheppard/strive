@@ -17,7 +17,7 @@ const AppLayout = ({ children }) => {
                 Skip to content
             </a>
             <Header />
-            <main id="main" className="mx-auto w-full max-w-5xl px-4 pb-32 pt-4 md:pb-12">
+            <main id="main" className="mx-auto w-full max-w-5xl px-4 pb-32 md:pb-12">
                 <PendingBanner onSync={sync} />
                 <EmailBanner />
                 {children ?? <Outlet />}
